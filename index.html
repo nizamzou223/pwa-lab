@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>PWA Lab — Belajar Progressive Web App</title>
+<meta name="description" content="Aplikasi pembelajaran Progressive Web App: dapat diinstal, bekerja offline, dan menjelaskan konsep PWA sambil mendemonstrasikannya." />
+<meta name="theme-color" content="#0B1220" />
+
+<!-- Manifest & ikon -->
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="icons/favicon-64.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+<!-- Tipografi -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+<style>
+  :root{
+    --ink:#0B1220;
+    --surface:#121C2E;
+    --surface-2:#0F1828;
+    --accent:#2D8CFF;
+    --accent-deep:#1976d2;
+    --green:#3FD68C;
+    --amber:#F4B740;
+    --text:#E8EEF6;
+    --muted:#8499B5;
+    --line:rgba(132,153,181,.16);
+    --line-strong:rgba(132,153,181,.34);
+    --display:"Space Grotesk", system-ui, sans-serif;
+    --body:"Inter", system-ui, -apple-system, sans-serif;
+    --mono:"JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+    --maxw:1080px;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:var(--body);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    /* blueprint grid */
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:34px 34px;
+    background-position:center top;
+  }
+  body::before{
+    /* glow di kanan atas */
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:radial-gradient(60% 40% at 100% 0%, rgba(45,140,255,.18), transparent 60%);
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 22px; position:relative; z-index:1;}
+
+  /* ---------- Topbar ---------- */
+  header.bar{
+    position:sticky; top:0; z-index:20;
+    backdrop-filter:blur(10px);
+    background:rgba(11,18,32,.72);
+    border-bottom:1px solid var(--line);
+  }
+  .bar-inner{display:flex; align-items:center; gap:14px; height:62px;}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:700; letter-spacing:.2px;}
+  .brand .mark{
+    width:30px; height:30px; border-radius:8px; flex:none;
+    background:linear-gradient(135deg, var(--accent), var(--accent-deep));
+    display:grid; place-items:center; color:#fff; font-size:16px;
+    box-shadow:0 6px 18px rgba(45,140,255,.35);
+  }
+  .brand small{display:block; font-family:var(--mono); font-size:10px; font-weight:500; color:var(--muted); letter-spacing:.6px; margin-top:-2px;}
+  .bar-spacer{flex:1;}
+  .pill{
+    display:inline-flex; align-items:center; gap:7px;
+    font-family:var(--mono); font-size:12px; font-weight:500;
+    padding:6px 11px; border-radius:999px; border:1px solid var(--line-strong);
+    background:var(--surface); white-space:nowrap;
+  }
+  .dot{width:8px; height:8px; border-radius:50%; flex:none;}
+  .dot.live{background:var(--green); box-shadow:0 0 0 0 rgba(63,214,140,.6); animation:pulse 2s infinite;}
+  .dot.off{background:var(--amber); animation:none;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(63,214,140,.5);}70%{box-shadow:0 0 0 7px rgba(63,214,140,0);}100%{box-shadow:0 0 0 0 rgba(63,214,140,0);}}
+
+  .btn{
+    font-family:var(--mono); font-size:13px; font-weight:700; letter-spacing:.2px;
+    border:0; cursor:pointer; border-radius:10px; padding:9px 15px; color:#06101f;
+    background:linear-gradient(135deg, var(--accent), var(--accent-deep));
+    box-shadow:0 8px 22px rgba(45,140,255,.32); transition:transform .15s ease, opacity .2s ease;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn:disabled{opacity:.4; cursor:not-allowed; box-shadow:none; transform:none;}
+  .btn.ghost{background:transparent; color:var(--text); border:1px solid var(--line-strong); box-shadow:none;}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:72px 0 36px; display:grid; grid-template-columns:1.05fr .95fr; gap:42px; align-items:center;}
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--accent); display:inline-flex; align-items:center; gap:8px; margin-bottom:18px;
+  }
+  .eyebrow::before{content:""; width:26px; height:1px; background:var(--accent);}
+  h1{
+    font-family:var(--display); font-weight:700; font-size:clamp(34px, 5.2vw, 56px);
+    line-height:1.04; letter-spacing:-.5px; margin:0 0 18px;
+  }
+  h1 .hi{color:var(--accent); position:relative;}
+  .lead{font-size:17px; color:var(--muted); max-width:46ch; margin:0 0 26px;}
+  .hero-cta{display:flex; gap:12px; flex-wrap:wrap;}
+
+  /* ---------- Console (signature) ---------- */
+  .console{
+    border:1px solid var(--line-strong); border-radius:16px; overflow:hidden;
+    background:linear-gradient(180deg, var(--surface), var(--surface-2));
+    box-shadow:0 30px 60px rgba(0,0,0,.45);
+  }
+  .console-head{
+    display:flex; align-items:center; gap:8px; padding:12px 16px;
+    border-bottom:1px solid var(--line); font-family:var(--mono); font-size:12px; color:var(--muted);
+  }
+  .tl{width:11px; height:11px; border-radius:50%; background:#2b3a52;}
+  .console-head span{margin-left:auto; letter-spacing:.5px;}
+  .console-body{padding:18px 16px; font-family:var(--mono); font-size:13px;}
+  .row{display:flex; align-items:center; justify-content:space-between; padding:11px 4px; border-bottom:1px dashed var(--line);}
+  .row:last-child{border-bottom:0;}
+  .row .k{color:var(--muted);}
+  .row .v{display:inline-flex; align-items:center; gap:8px; font-weight:500;}
+  .ok{color:var(--green);} .warn{color:var(--amber);} .neutral{color:var(--text);}
+  .tick{width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor;}
+
+  /* ---------- Sections ---------- */
+  section{padding:54px 0; border-top:1px solid var(--line);}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:30px; flex-wrap:wrap;}
+  .sec-num{font-family:var(--mono); font-size:13px; color:var(--accent); font-weight:700;}
+  .sec-head h2{font-family:var(--display); font-weight:600; font-size:clamp(24px,3.4vw,34px); margin:0; letter-spacing:-.3px;}
+  .sec-head p{color:var(--muted); font-size:15px; margin:0; max-width:52ch;}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(248px,1fr)); gap:16px;}
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:22px;
+    transition:border-color .2s ease, transform .2s ease;
+  }
+  .card:hover{border-color:var(--accent); transform:translateY(-3px);}
+  .card .tag{font-family:var(--mono); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--accent); display:block; margin-bottom:12px;}
+  .card h3{font-family:var(--display); font-weight:600; font-size:18px; margin:0 0 8px;}
+  .card p{color:var(--muted); font-size:14.5px; margin:0;}
+  .card code{font-family:var(--mono); font-size:12.5px; color:var(--text); background:var(--surface-2); padding:1px 6px; border-radius:5px;}
+
+  /* ---------- Try it ---------- */
+  .tryit{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:24px;}
+  .panel h3{font-family:var(--display); font-weight:600; margin:0 0 10px; font-size:19px;}
+  .panel p{color:var(--muted); font-size:14.5px; margin:0 0 16px;}
+  .steps{counter-reset:s; list-style:none; padding:0; margin:0;}
+  .steps li{position:relative; padding:9px 0 9px 36px; font-size:14.5px; color:var(--text); border-bottom:1px solid var(--line);}
+  .steps li:last-child{border-bottom:0;}
+  .steps li::before{
+    counter-increment:s; content:counter(s,decimal-leading-zero);
+    position:absolute; left:0; top:9px; font-family:var(--mono); font-size:12px; color:var(--accent); font-weight:700;
+  }
+  .readout{font-family:var(--mono); font-size:13px; color:var(--muted); margin-top:6px;}
+  .readout b{color:var(--text); font-weight:500;}
+
+  /* ---------- Diskusi (accordion) ---------- */
+  .qa{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--surface);}
+  details{border-bottom:1px solid var(--line);}
+  details:last-child{border-bottom:0;}
+  summary{
+    cursor:pointer; list-style:none; padding:18px 20px; display:flex; gap:14px; align-items:flex-start;
+    font-family:var(--display); font-weight:600; font-size:16px; transition:background .15s ease;
+  }
+  summary:hover{background:var(--surface-2);}
+  summary::-webkit-details-marker{display:none;}
+  summary .qn{font-family:var(--mono); font-size:13px; color:var(--accent); flex:none; padding-top:1px;}
+  summary .chev{margin-left:auto; color:var(--muted); transition:transform .2s ease; flex:none;}
+  details[open] summary .chev{transform:rotate(45deg);}
+  .answer{padding:0 20px 20px 56px; color:var(--muted); font-size:14.5px;}
+  .answer strong{color:var(--text); font-weight:600;}
+
+  /* ---------- Footer ---------- */
+  footer{padding:44px 0 60px; border-top:1px solid var(--line); color:var(--muted); font-size:14px;}
+  .foot-card{
+    border:1px dashed var(--line-strong); border-radius:14px; padding:22px; background:var(--surface-2);
+    display:flex; gap:18px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  }
+  .foot-card .id{font-family:var(--mono); font-size:13px; line-height:1.9;}
+  .foot-card .id b{color:var(--text);}
+  .credit{margin-top:22px; font-family:var(--mono); font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+
+  /* toast */
+  .toast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(120%);
+    background:var(--surface); border:1px solid var(--line-strong); color:var(--text);
+    font-family:var(--mono); font-size:13px; padding:12px 18px; border-radius:12px; z-index:50;
+    box-shadow:0 18px 40px rgba(0,0,0,.5); transition:transform .35s cubic-bezier(.2,.9,.3,1.2); max-width:90vw; text-align:center;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  /* reveal animation */
+  .reveal{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease;}
+  .reveal.in{opacity:1; transform:none;}
+
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr; gap:30px; padding:46px 0 24px;}
+    .tryit{grid-template-columns:1fr;}
+    .brand small{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; transition:none !important; scroll-behavior:auto !important;}
+    .reveal{opacity:1; transform:none;}
+  }
+  :focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:6px;}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap bar-inner">
+    <div class="brand">
+      <span class="mark">⚡</span>
+      <span>PWA Lab<small>PEMROGRAMAN WEB LANJUT · 15</small></span>
+    </div>
+    <div class="bar-spacer"></div>
+    <span class="pill" id="netPill"><span class="dot live" id="netDot"></span><span id="netText">Online</span></span>
+    <button class="btn" id="installBtn" disabled>Instal aplikasi</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <section class="hero" style="border-top:0;">
+    <div class="reveal in">
+      <span class="eyebrow">Progressive Web App</span>
+      <h1>Web yang terasa seperti <span class="hi">aplikasi native</span> — bisa diinstal &amp; jalan offline.</h1>
+      <p class="lead">Halaman ini sendiri <strong>adalah</strong> sebuah PWA. Ia menjelaskan konsepnya sambil mendemonstrasikannya: punya Manifest, mendaftarkan Service Worker, menyimpan cache, dan tetap terbuka saat koneksi mati.</p>
+      <div class="hero-cta">
+        <button class="btn" id="installBtn2" disabled>Tambahkan ke layar utama</button>
+        <a class="btn ghost" href="#konsep">Pelajari konsepnya</a>
+      </div>
+    </div>
+
+    <!-- SIGNATURE: live status console -->
+    <div class="console reveal in" aria-label="Status PWA langsung">
+      <div class="console-head">
+        <span class="tl"></span><span class="tl"></span><span class="tl"></span>
+        <span>status&nbsp;sistem · live</span>
+      </div>
+      <div class="console-body">
+        <div class="row"><span class="k">Koneksi jaringan</span><span class="v" id="rNet"><span class="tick"></span>memeriksa…</span></div>
+        <div class="row"><span class="k">Service Worker</span><span class="v" id="rSW"><span class="tick"></span>memeriksa…</span></div>
+        <div class="row"><span class="k">Cache offline</span><span class="v" id="rCache"><span class="tick"></span>memeriksa…</span></div>
+        <div class="row"><span class="k">Dapat diinstal</span><span class="v" id="rInstall"><span class="tick"></span>memeriksa…</span></div>
+        <div class="row"><span class="k">Protokol</span><span class="v" id="rHttps"><span class="tick"></span>memeriksa…</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KONSEP -->
+  <section id="konsep">
+    <div class="sec-head reveal">
+      <span class="sec-num">01</span>
+      <h2>Konsep inti</h2>
+      <p>Lima komponen yang membuat sebuah web layak disebut Progressive Web App.</p>
+    </div>
+    <div class="grid">
+      <div class="card reveal">
+        <span class="tag">Pekerja latar</span>
+        <h3>Service Worker</h3>
+        <p>Skrip yang berjalan di latar belakang, terpisah dari halaman. Ia mencegat permintaan jaringan dan menyajikan aset dari cache sehingga aplikasi tetap hidup saat offline.</p>
+      </div>
+      <div class="card reveal">
+        <span class="tag">Identitas</span>
+        <h3>Web App Manifest</h3>
+        <p>Berkas <code>manifest.json</code> berisi nama, ikon, warna, dan mode tampilan. Inilah yang membuat aplikasi bisa dipasang dan tampil layaknya aplikasi native di layar utama.</p>
+      </div>
+      <div class="card reveal">
+        <span class="tag">Keamanan</span>
+        <h3>HTTPS</h3>
+        <p>Service Worker hanya boleh berjalan di koneksi aman (atau <code>localhost</code>). Tanpa HTTPS, kemampuan offline dan instalasi tidak akan aktif.</p>
+      </div>
+      <div class="card reveal">
+        <span class="tag">Ketahanan</span>
+        <h3>Offline caching</h3>
+        <p>Aset inti (HTML, CSS, ikon) disimpan saat kunjungan pertama. Kunjungan berikutnya bisa dilayani dari penyimpanan lokal — cepat dan tanpa internet.</p>
+      </div>
+      <div class="card reveal">
+        <span class="tag">Pengujian</span>
+        <h3>Lighthouse</h3>
+        <p>Alat audit bawaan Chrome DevTools yang menilai performa, aksesibilitas, dan kelayakan PWA. Skor ini jadi bukti aplikasi sudah memenuhi standar.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COBA SENDIRI -->
+  <section id="coba">
+    <div class="sec-head reveal">
+      <span class="sec-num">02</span>
+      <h2>Coba sendiri</h2>
+      <p>Uji langsung kemampuan offline dan instalasi dari aplikasi ini.</p>
+    </div>
+    <div class="tryit">
+      <div class="panel reveal">
+        <h3>Uji mode offline</h3>
+        <p>Buktikan halaman tetap terbuka tanpa internet.</p>
+        <ol class="steps">
+          <li>Buka DevTools → tab <b>Network</b>, lalu set ke <b>Offline</b>.</li>
+          <li>Muat ulang halaman ini (F5).</li>
+          <li>Halaman tetap tampil — dilayani oleh Service Worker dari cache.</li>
+        </ol>
+        <p class="readout">Aset tersimpan di cache: <b id="cacheCount">—</b></p>
+        <button class="btn ghost" id="refreshCache" style="margin-top:4px;">Periksa ulang cache</button>
+      </div>
+      <div class="panel reveal">
+        <h3>Pasang ke perangkat</h3>
+        <p>Jadikan aplikasi ini ikon di layar utama.</p>
+        <ol class="steps">
+          <li><b>Desktop:</b> klik ikon instal di address bar, atau tombol di kanan atas.</li>
+          <li><b>Android (Chrome):</b> menu <b>⋮</b> → <b>Add to Home screen</b>.</li>
+          <li><b>iOS (Safari):</b> tombol <b>Bagikan</b> → <b>Add to Home Screen</b>.</li>
+        </ol>
+        <p class="readout">Status instalasi: <b id="installState">menunggu…</b></p>
+        <button class="btn" id="installBtn3" disabled style="margin-top:4px;">Instal sekarang</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DISKUSI -->
+  <section id="diskusi">
+    <div class="sec-head reveal">
+      <span class="sec-num">03</span>
+      <h2>Diskusi dengan AI</h2>
+      <p>Lima pertanyaan diskusi dari modul beserta jawaban ringkasnya. Pakai ini sebagai bahan, lalu tulis ringkasan Anda sendiri.</p>
+    </div>
+    <div class="qa reveal">
+      <details open>
+        <summary><span class="qn">Q1</span> Mengapa PWA dianggap lebih ringan dibanding aplikasi native?<span class="chev">+</span></summary>
+        <div class="answer">PWA hidup di dalam browser, jadi tidak perlu mengunduh paket aplikasi besar (APK/IPA) maupun bundel runtime tersendiri. Pengguna cukup mengunjungi URL; aset di-cache bertahap dan dibagikan oleh mesin browser yang sudah ada. <strong>Catatan jujur:</strong> "lebih ringan" lebih tepat soal ukuran unduhan dan kemudahan distribusi — untuk komputasi berat, aplikasi native yang mengakses API perangkat secara langsung masih bisa lebih efisien.</div>
+      </details>
+      <details>
+        <summary><span class="qn">Q2</span> Apa perbedaan fungsi Manifest dan Service Worker?<span class="chev">+</span></summary>
+        <div class="answer"><strong>Manifest</strong> adalah berkas metadata (nama, ikon, warna, mode tampilan) yang menentukan bagaimana aplikasi <em>terlihat dan terpasang</em> di perangkat. <strong>Service Worker</strong> adalah skrip yang menentukan bagaimana aplikasi <em>berperilaku</em> — mencegat permintaan jaringan, mengelola cache, dan mengaktifkan mode offline. Singkatnya: Manifest mengurus identitas &amp; instalasi, Service Worker mengurus fungsionalitas &amp; ketahanan.</div>
+      </details>
+      <details>
+        <summary><span class="qn">Q3</span> Mengapa HTTPS wajib pada PWA?<span class="chev">+</span></summary>
+        <div class="answer">Service Worker punya kuasa besar — bisa mencegat dan memodifikasi seluruh permintaan jaringan. Di koneksi tidak aman (HTTP), ini terbuka untuk serangan <em>man-in-the-middle</em>: penyerang bisa menyuntikkan Service Worker berbahaya. Karena itu browser hanya mengizinkannya berjalan di HTTPS (pengecualian: <code>localhost</code> untuk pengembangan). HTTPS juga prasyarat agar fitur seperti instalasi dan push notification aktif.</div>
+      </details>
+      <details>
+        <summary><span class="qn">Q4</span> Kapan sebaiknya memilih PWA dibanding aplikasi native?<span class="chev">+</span></summary>
+        <div class="answer">Pilih PWA ketika menargetkan banyak platform dengan satu basis kode, ingin jangkauan lewat URL (tanpa app store), butuh rilis cepat, dan kebutuhan akses perangkatnya standar. Cocok untuk e-commerce, berita, dasbor, dan alat produktivitas. Native lebih tepat saat butuh performa grafis tinggi, akses penuh hardware (sensor khusus, Bluetooth tingkat rendah), atau kehadiran kuat di app store.</div>
+      </details>
+      <details>
+        <summary><span class="qn">Q5</span> Apa kelemahan utama PWA dibanding Android Native?<span class="chev">+</span></summary>
+        <div class="answer">Akses ke API perangkat lebih terbatas (mis. beberapa sensor, NFC, kontak, atau fitur sistem dalam masih sulit/terbatas, terutama di iOS). Integrasi app store dan visibilitasnya lebih lemah, performa untuk tugas berat umumnya di bawah native, dan dukungan fitur tidak seragam antar browser — Safari/iOS kerap tertinggal. Background processing pun lebih dibatasi dibanding aplikasi Android penuh.</div>
+      </details>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="foot-card reveal">
+      <div class="id">
+        <div>Nama&nbsp;: <b>__________________________</b></div>
+        <div>NIM&nbsp;&nbsp;&nbsp;: <b>__________________________</b></div>
+        <div>Tugas : <b>Penerapan PWA menggunakan React</b></div>
+      </div>
+      <a class="btn ghost" href="#" id="topLink">Kembali ke atas ↑</a>
+    </div>
+    <div class="credit">
+      <span class="dot live"></span> PWA Lab · dibangun untuk demonstrasi konsep Progressive Web App. Ganti nama &amp; NIM di atas sebelum dikumpulkan.
+    </div>
+  </footer>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ---------- Util ---------- */
+  const $ = (id) => document.getElementById(id);
+  const isSecure = location.protocol === "https:" || ["localhost","127.0.0.1"].includes(location.hostname);
+
+  function setRow(el, state, text){
+    // state: 'ok' | 'warn' | 'neutral'
+    el.className = "v " + state;
+    el.innerHTML = '<span class="tick"></span>' + text;
+  }
+
+  function toast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* ---------- Status jaringan ---------- */
+  function updateNet(){
+    const online = navigator.onLine;
+    $("netDot").className = "dot " + (online ? "live" : "off");
+    $("netText").textContent = online ? "Online" : "Offline";
+    setRow($("rNet"), online ? "ok" : "warn", online ? "online" : "offline — disajikan dari cache");
+  }
+  window.addEventListener("online", () => { updateNet(); toast("Koneksi kembali online."); });
+  window.addEventListener("offline", () => { updateNet(); toast("Offline — halaman tetap berjalan dari cache."); });
+  updateNet();
+
+  /* ---------- HTTPS ---------- */
+  setRow($("rHttps"), isSecure ? "ok" : "warn", isSecure ? location.protocol.replace(":","") : "butuh https");
+
+  /* ---------- Cache readout ---------- */
+  async function readCache(){
+    if (!("caches" in window)) { setRow($("rCache"), "warn", "tidak didukung"); return; }
+    try{
+      const names = await caches.keys();
+      let total = 0;
+      for (const n of names){ const c = await caches.open(n); total += (await c.keys()).length; }
+      $("cacheCount") && ($("cacheCount").textContent = total + " berkas");
+      setRow($("rCache"), total > 0 ? "ok" : "neutral", total > 0 ? total + " aset tersimpan" : "belum ada");
+    }catch(e){ setRow($("rCache"), "warn", "tidak tersedia"); }
+  }
+
+  /* ---------- Service Worker ---------- */
+  if ("serviceWorker" in navigator){
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js")
+        .then((reg) => {
+          setRow($("rSW"), "ok", "terdaftar &amp; aktif");
+          setTimeout(readCache, 600);
+        })
+        .catch(() => setRow($("rSW"), "warn", "gagal terdaftar"));
+    });
+  } else {
+    setRow($("rSW"), "warn", "tidak didukung");
+  }
+
+  /* ---------- Install (beforeinstallprompt) ---------- */
+  let deferredPrompt = null;
+  const installButtons = ["installBtn","installBtn2","installBtn3"].map($).filter(Boolean);
+
+  function setInstallable(on){
+    installButtons.forEach(b => b.disabled = !on);
+    setRow($("rInstall"), on ? "ok" : "neutral", on ? "siap dipasang" : "sudah terpasang / lihat menu browser");
+    $("installState") && ($("installState").textContent = on ? "siap dipasang" : "gunakan menu browser");
+  }
+  setRow($("rInstall"), "neutral", "memeriksa…");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setInstallable(true);
+  });
+
+  async function doInstall(){
+    if (!deferredPrompt){ toast("Gunakan menu browser: ⋮ → Add to Home screen."); return; }
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") toast("Aplikasi sedang dipasang…");
+    deferredPrompt = null;
+    setInstallable(false);
+  }
+  installButtons.forEach(b => b.addEventListener("click", doInstall));
+
+  window.addEventListener("appinstalled", () => {
+    toast("Berhasil dipasang ke perangkat ✓");
+    setInstallable(false);
+    $("installState") && ($("installState").textContent = "terpasang ✓");
+  });
+
+  // jika sudah berjalan sebagai aplikasi terpasang
+  if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone){
+    setRow($("rInstall"), "ok", "berjalan sebagai aplikasi");
+    $("installState") && ($("installState").textContent = "terpasang ✓");
+  } else {
+    setInstallable(false);
+  }
+
+  $("refreshCache") && $("refreshCache").addEventListener("click", () => { readCache(); toast("Status cache diperbarui."); });
+  $("topLink") && $("topLink").addEventListener("click", (e)=>{ e.preventDefault(); window.scrollTo({top:0, behavior:"smooth"}); });
+
+  /* ---------- Reveal on scroll ---------- */
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(en => { if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target);} });
+  }, { threshold:.12 });
+  document.querySelectorAll(".reveal:not(.in)").forEach(el => io.observe(el));
+</script>
+</body>
+</html>
